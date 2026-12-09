@@ -4,6 +4,11 @@
 #include <locale.h>
 #include <math.h>
 #define MAX_EVENTS 120
+#define ARCHIVE_TIME_LIMIT 60
+#define ARCHIVE_COUNT_LIMIT 100
+#define ARCHIVE_FILL_PERCENT 90
+#define DUPLICATE_TIME_WINDOW 10
+#define MINUTES_IN_DAY 1440
 typedef struct {
 	int h;
 	int m;
@@ -12,28 +17,81 @@ typedef struct {
 	int failures;
 } Event;
 int parseEvent(const char* line, Event* e);
-int addEvent(Event buffer[], int* count, const Event* e);
+int addEvent(Event buffer[], int* count, const Event* e, int max_events);
 int to_minutes(int h, int m);
 int is_duplicate(Event a, Event b);
-int filter_duplicates(Event buffer[], int* count, const Event new_events[], int new_count);
+int filter_duplicates(Event buffer[], int* count, const Event new_events[], int new_count, int max_events);
 int readEventsFromFile(const char* filename, Event events[], int max_events);
 int shouldArchive(Event buffer[], int count, int max_events);
 int writeArchive(const char* filename, const Event archive[], int count); 
 
 int main() {
     Event buffer[MAX_EVENTS];
-	int count;
+	int count = 0;
+	int choice = 0;
+	int total_received = 0;
+	int total_before_filter = 0;
+	int total_duplicates = 0;
+	int total_archived = 0;
 	setlocale(LC_ALL, "RUS");
 	printf("\tЗдравствуй, пользователь!\n");
-	printf("Данная программа создана студентом первого курса ВГТУ ФИТКБ бТИИ-261 Серебряков А.Г.\n");
+	printf("Данная программа создана студентом первого курса ВГТУ ФИТКБ бТИИ-261 Серебряковым А.Г.\n");
 	printf("для формирования и анализа архива событий DNS-сервера (фильтрация дубликатов и архивация по регламенту)\n");
-	count = readEventsFromFile("../Events.txt", buffer, MAX_EVENTS);
-		if (count == -1) {
-			return -1;
+	while (choice != 6) {
+		printf("============= Главное меню =================\n");
+		printf("1. Загрузить события из файла\n");
+		printf("2. Ввести событие вручную с клавиатуры\n");
+		printf("3. Показать текущий буфер и статус регламента\n");
+		printf("4. Показать статистику обработки\n");
+		printf("5. Просмотреть файл архива\n");
+		printf("6. Выход из программы\n");
+		printf("Для продолжения введите номер команды: \n");
+		if (scanf_s("%d", &choice) != 1) {
+			choice = 0;
 		}
-	for (int i = 0; i < count; i++) {
-		printf("%d. %02d:%02d %d %d %d\n", i + 1 , buffer[i].h, buffer[i].m, buffer[i].node, buffer[i].requests, buffer[i].failures);
+		while (getchar() != '\n');
+		switch (choice) {
+		case 1:
+			printf("Пункт в разработке\n");
+			break;
+		case 2:
+			printf("Пункт в разработке\n");
+			break;
+		case 3:
+			printf("Пункт в разработке\n");
+			break;
+		case 4:
+			printf("Пункт в разработке\n");
+			break;
+		case 5:
+			printf("Пункт в разработке\n");
+			break;
+		case 6:
+			printf("Завершение работы программы\n");
+			break;
+		default:
+			printf("Неккоректная команда, введите цифру от 1 до 6!\n");
+		}
 	}
+	return 0;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 }
 int parseEvent(const char* line, Event* e) {
 	int parsed = sscanf(line, "%d:%d %d %d %d", &e->h, &e->m, &e->node, &e->requests, &e->failures);
@@ -44,8 +102,8 @@ int parseEvent(const char* line, Event* e) {
 			return 0;
 		}
 }
-int addEvent(Event buffer[], int* count, const Event* e) {
-	if (*count >= MAX_EVENTS) {
+int addEvent(Event buffer[], int* count, const Event* e, int max_events) {
+	if (*count >= max_events) {
 		return 0;
 	}
 	buffer[*count] = *e;
@@ -57,14 +115,18 @@ int to_minutes(int h, int m) {
 	return mh;
 }
 int is_duplicate(Event a, Event b) {
-	if (a.node == b.node && a.requests == b.requests && abs(to_minutes(a.h, a.m) - to_minutes(b.h, b.m)) <= 10) {
+	int diff = abs(to_minutes(a.h, a.m) - to_minutes(b.h, b.m));
+	if (diff > MINUTES_IN_DAY / 2) {
+		diff = MINUTES_IN_DAY - diff;
+	}
+	if (a.node == b.node && a.requests == b.requests && diff <= DUPLICATE_TIME_WINDOW) {
 		return 1;
 	}
 	else {
 		return 0;
 	}
 }
-int filter_duplicates(Event buffer[], int* count, const Event new_events[], int new_count) {
+int filter_duplicates(Event buffer[], int* count, const Event new_events[], int new_count, int max_events) {
 	int dup_count = 0;
 	for (int i = 0; i < new_count; i++) {
 		int is_dub = 0;
@@ -78,7 +140,7 @@ int filter_duplicates(Event buffer[], int* count, const Event new_events[], int 
 			dup_count++;
 		}
 		else {
-			addEvent(buffer, count, &new_events[i]);
+			addEvent(buffer, count, &new_events[i], max_events);
 		}
 	}
 	return dup_count;
@@ -112,15 +174,15 @@ int shouldArchive(Event buffer[], int count, int max_events){
 	minutes = to_minutes(buffer[count - 1].h, buffer[count - 1].m) - to_minutes(buffer[0].h, buffer[0].m);
 	
 	if(minutes < 0){
-		minutes = minutes + 1440;
+		minutes = minutes + MINUTES_IN_DAY;
 	}
-	if (minutes >= 60) {
+	if (minutes >= ARCHIVE_COUNT_LIMIT) {
 		count1++;
 	}
-	if (count >= 100) {
+	if (count >= ARCHIVE_COUNT_LIMIT) {
 		count1++;
 	}
-	if (count >= max_events * 0.9) {
+	if (count * 100 >= max_events * ARCHIVE_FILL_PERCENT) {
 		count1++;
 	}
 	if (count1 >= 2) {
