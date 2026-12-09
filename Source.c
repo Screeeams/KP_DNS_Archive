@@ -82,7 +82,7 @@ int main() {
 				if (shouldArchive(buffer, count, MAX_EVENTS) == 1) {
 					Event clean[MAX_EVENTS];
 					int clean_count = 0;
-					filter_duplicates(buffer, &count, clean, &clean_count, MAX_EVENTS);
+					filter_duplicates(clean, &clean_count, buffer, count, MAX_EVENTS);
 					total_before_filter += count;
 					total_duplicates += (count - clean_count);
 					total_archived += clean_count;
@@ -122,7 +122,7 @@ int main() {
 				}
 				Event clean[MAX_EVENTS];
 				int clean_count = 0;
-				filter_duplicates(buffer, &count, clean, &clean_count, MAX_EVENTS);
+				filter_duplicates(clean, &clean_count, buffer, count, MAX_EVENTS);
 				total_before_filter += count;
 				total_duplicates += (count - clean_count);
 				total_archived += clean_count;
