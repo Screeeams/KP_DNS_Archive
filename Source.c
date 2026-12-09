@@ -58,10 +58,30 @@ int main() {
 			printf("Пункт в разработке\n");
 			break;
 		case 3:
-			printf("Пункт в разработке\n");
+			if (count == 0) {
+				printf("Буфер пуст.\n");
+				break;
+			}
+			if (count != 0) {
+				for (int i = 0; i < count; i++) {
+					printf("|Время:%02d:%02d|Узел:%d|Запросы:%d|Сбои:%d|\n", buffer[i].h, buffer[i].m, buffer[i].node, buffer[i].requests, buffer[i].failures);
+				}
+				int time_differents1 = to_minutes(buffer[count - 1].h, buffer[count - 1].m);
+				int time_differents2 = to_minutes(buffer[0].h, buffer[0].m);
+				int time_differents3 = time_differents1 - time_differents2;
+				if (time_differents3 < 0) {
+					time_differents3 += MINUTES_IN_DAY;
+				}
+				printf("Разница во времени между последним и первым логом: %d минут, пороговое значение времени: %d\n", time_differents3, ARCHIVE_TIME_LIMIT);
+				printf("Текущее количество записей: %d, пороговое количество: %d\n", count, ARCHIVE_COUNT_LIMIT);
+				printf("Процент заполнения буфера: %d%%, константный процент: %d%%\n", (count * 100) / MAX_EVENTS, ARCHIVE_FILL_PERCENT);
+			}
 			break;
 		case 4:
-			printf("Пункт в разработке\n");
+			printf("Сколько всего корректных сообщений поступило: %d\n", total_received);
+			printf("Сколько записей находилось в буфере до очистки: %d\n", total_before_filter);
+			printf("Сколько записей было отсеяно как дубликаты: %d\n", total_duplicates);
+			printf("Сколько уникальных записей в итоге ушло в файл архива: %d\n", total_archived);
 			break;
 		case 5:
 			printf("Пункт в разработке\n");
