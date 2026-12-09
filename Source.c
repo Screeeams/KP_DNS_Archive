@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <locale.h>
 #include <math.h>
+#include <string.h>
 #define MAX_EVENTS 120
 #define ARCHIVE_TIME_LIMIT 60
 #define ARCHIVE_COUNT_LIMIT 100
@@ -24,7 +25,6 @@ int filter_duplicates(Event buffer[], int* count, const Event new_events[], int 
 int readEventsFromFile(const char* filename, Event events[], int max_events);
 int shouldArchive(Event buffer[], int count, int max_events);
 int writeArchive(const char* filename, const Event archive[], int count); 
-
 int main() {
     Event buffer[MAX_EVENTS];
 	int count = 0;
@@ -52,7 +52,51 @@ int main() {
 		while (getchar() != '\n');
 		switch (choice) {
 		case 1:
-			printf("Пункт в разработке\n");
+			printf("Введите имя файла для чтения (например, events.txt): \n");
+			char filename[100];
+			if (fgets(filename, sizeof(filename), stdin) == NULL) {
+				break;
+			}
+			filename[strcspn(filename, "\n")] = '\0';
+			FILE* file = fopen(filename, "r");
+			if(file == NULL){
+				printf("Ошибка чтения файла\n");
+				break;
+			}
+			char string[100];
+			int good_strings = 0;
+			int skip_strings = 0;
+			while (fgets(string, sizeof(string), file) != NULL) {
+				if (count >= MAX_EVENTS) {
+					printf("Буфер заполнен\n");
+					break;
+				}
+				Event temp;
+				if (parseEvent(string, &temp) == 0) {
+					skip_strings++;
+					continue;
+				}
+				addEvent(buffer, &count, &temp, MAX_EVENTS);
+				total_received++;
+				good_strings++;
+				if (shouldArchive(buffer, count, MAX_EVENTS) == 1) {
+					Event clean[MAX_EVENTS];
+					int clean_count = 0;
+					filter_duplicates(buffer, &count, clean, &clean_count, MAX_EVENTS);
+					total_before_filter += count;
+					total_duplicates += (count - clean_count);
+					total_archived += clean_count;
+					if (writeArchive("Archive.txt", clean, clean_count) == 0) {
+						printf("Успешная архивация!\n");
+						count = 0;
+					}
+					else {
+						printf("Ошибка архивации!\n");
+					}
+	          }
+        }
+			fclose(file);
+			printf("Всего записалось логов: %d, Сколько отброшено: %d\n", good_strings, skip_strings);
 			break;
 		case 2:
 			if (count >= MAX_EVENTS) {
@@ -128,24 +172,6 @@ int main() {
 		}
 	}
 	return 0;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 }
 int parseEvent(const char* line, Event* e) {
 	int parsed = sscanf(line, "%d:%d %d %d %d", &e->h, &e->m, &e->node, &e->requests, &e->failures);
