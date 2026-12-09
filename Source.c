@@ -178,7 +178,7 @@ int main() {
 				printf("Архив пуст\n");
 			}
 			else {
-				printf("Всего строк в архиве: %d", lines_read);
+				printf("Всего строк в архиве: %d\n", lines_read);
 			}
 			fclose(archive_file);
 			break;
@@ -277,7 +277,7 @@ int shouldArchive(Event buffer[], int count, int max_events){
 	if (minutes >= ARCHIVE_COUNT_LIMIT) {
 		count1++;
 	}
-	if (count >= ARCHIVE_COUNT_LIMIT) {
+	if (count >= ARCHIVE_TIME_LIMIT) {
 		count1++;
 	}
 	if (count * 100 >= max_events * ARCHIVE_FILL_PERCENT) {
