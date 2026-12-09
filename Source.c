@@ -59,7 +59,7 @@ int main() {
 			}
 			filename[strcspn(filename, "\n")] = '\0';
 			FILE* file = fopen(filename, "r");
-			if(file == NULL){
+			if (file == NULL) {
 				printf("Ошибка чтения файла\n");
 				break;
 			}
@@ -93,8 +93,8 @@ int main() {
 					else {
 						printf("Ошибка архивации!\n");
 					}
-	          }
-        }
+				}
+			}
 			fclose(file);
 			printf("Всего записалось логов: %d, Сколько отброшено: %d\n", good_strings, skip_strings);
 			break;
@@ -113,28 +113,28 @@ int main() {
 					printf("Ошибка формата, лог не добавлен\n");
 					break;
 				}
-					addEvent(buffer, &count, &temp, MAX_EVENTS);
-					total_received++;
-					printf("Событие добавлено!\n");
+				addEvent(buffer, &count, &temp, MAX_EVENTS);
+				total_received++;
+				printf("Событие добавлено!\n");
 				if (shouldArchive(buffer, count, MAX_EVENTS) == 0) {
 					printf("Условие архивации(2 из 3) еще не сработало, событие остается в буфере\n");
 					break;
 				}
-					Event clean[MAX_EVENTS];
-					int clean_count = 0;
-					filter_duplicates(buffer, &count, clean, &clean_count, MAX_EVENTS);
-					total_before_filter += count;
-					total_duplicates += (count - clean_count);
-					total_archived += clean_count;
-					if (writeArchive("Archive.txt", clean, clean_count) == 0) {
-						printf("Успешная архивация!\n");
-						count = 0;
-					}
-					else {
-						printf("Ошибка архивации!\n");
-					}
+				Event clean[MAX_EVENTS];
+				int clean_count = 0;
+				filter_duplicates(buffer, &count, clean, &clean_count, MAX_EVENTS);
+				total_before_filter += count;
+				total_duplicates += (count - clean_count);
+				total_archived += clean_count;
+				if (writeArchive("Archive.txt", clean, clean_count) == 0) {
+					printf("Успешная архивация!\n");
+					count = 0;
+				}
+				else {
+					printf("Ошибка архивации!\n");
+				}
 			}
-              break;
+			break;
 		case 3:
 			if (count == 0) {
 				printf("Буфер пуст.\n");
@@ -162,7 +162,25 @@ int main() {
 			printf("Сколько уникальных записей в итоге ушло в файл архива: %d\n", total_archived);
 			break;
 		case 5:
-			printf("Пункт в разработке\n");
+			printf("========Содержимое файла========\n");
+			char line[100];
+			int lines_read = 0;
+			FILE* archive_file = fopen("Archive.txt", "r");
+			if (archive_file == NULL) {
+				printf("Ошибка чтения.\n");
+				break;
+			}
+			while (fgets(line, sizeof(line), archive_file) != NULL) {
+				printf("%s", line);
+				lines_read++;
+			}
+			if (lines_read == 0){
+				printf("Архив пуст\n");
+			}
+			else {
+				printf("Всего строк в архиве: %d", lines_read);
+			}
+			fclose(archive_file);
 			break;
 		case 6:
 			printf("Завершение работы программы\n");
