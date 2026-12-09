@@ -55,8 +55,42 @@ int main() {
 			printf("Пункт в разработке\n");
 			break;
 		case 2:
-			printf("Пункт в разработке\n");
-			break;
+			if (count >= MAX_EVENTS) {
+				printf("Буфер заполнен.\n");
+			}
+			if (count < MAX_EVENTS) {
+				char arr[100];
+				printf("Введите строку в формате: ЧЧ:ММ УЗЕЛ ЗАПРОСЫ СБОИ(10:15 1 250 0)\n");
+				if (fgets(arr, sizeof(arr), stdin) == NULL) {
+					break;
+				}
+				Event temp;
+				if (parseEvent(arr, &temp) == 0) {
+					printf("Ошибка формата, лог не добавлен\n");
+					break;
+				}
+					addEvent(buffer, &count, &temp, MAX_EVENTS);
+					total_received++;
+					printf("Событие добавлено!\n");
+				if (shouldArchive(buffer, count, MAX_EVENTS) == 0) {
+					printf("Условие архивации(2 из 3) еще не сработало, событие остается в буфере\n");
+					break;
+				}
+					Event clean[MAX_EVENTS];
+					int clean_count = 0;
+					filter_duplicates(buffer, &count, clean, &clean_count, MAX_EVENTS);
+					total_before_filter += count;
+					total_duplicates += (count - clean_count);
+					total_archived += clean_count;
+					if (writeArchive("Archive.txt", clean, clean_count) == 0) {
+						printf("Успешная архивация!\n");
+						count = 0;
+					}
+					else {
+						printf("Ошибка архивации!\n");
+					}
+			}
+              break;
 		case 3:
 			if (count == 0) {
 				printf("Буфер пуст.\n");
