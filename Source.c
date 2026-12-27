@@ -253,10 +253,10 @@ int shouldArchive(Event buffer[], int count, int max_events){
 	if(minutes < 0){
 		minutes = minutes + MINUTES_IN_DAY;
 	}
-	if (minutes >= ARCHIVE_COUNT_LIMIT) {
+	if (minutes >= ARCHIVE_TIME_LIMIT) {
 		count1++;
 	}
-	if (count >= ARCHIVE_TIME_LIMIT) {
+	if (count >= ARCHIVE_COUNT_LIMIT) {
 		count1++;
 	}
 	if (count * 100 >= max_events * ARCHIVE_FILL_PERCENT) {
